@@ -113,9 +113,7 @@ void CalcHistoryViewHost::textChanged(const QString &text) {
   if (explicitCalc || text.size() >= CALCULATOR_MIN_CHARS) {
     QString calcQuery = explicitCalc ? text.mid(1) : text;
 
-    if (auto res = m_calc->backend()->compute(calcQuery, {})) {
-      m_liveSection.setResult(std::move(res.value()));
-    }
+    if (auto res = m_calc->compute(calcQuery)) { m_liveSection.setResult(std::move(res.value())); }
   }
 }
 

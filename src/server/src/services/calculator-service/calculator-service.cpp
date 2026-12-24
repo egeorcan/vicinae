@@ -187,6 +187,14 @@ CalculatorService::groupRecordsByTime(const std::vector<CalculatorRecord> &recor
 
 AbstractCalculatorBackend *CalculatorService::backend() const { return m_backend; }
 
+AbstractCalculatorBackend::ComputeResult CalculatorService::compute(const QString &question) const {
+  return m_backend->compute(question, {.targetCurrency = m_targetCurrency});
+}
+
+void CalculatorService::setTargetCurrency(std::optional<std::string> code) {
+  m_targetCurrency = std::move(code);
+}
+
 bool CalculatorService::addRecord(const AbstractCalculatorBackend::CalculatorResult &result) {
   auto stmt = m_db.db().prepare(R"(
     INSERT INTO calculator_history (id, type_hint, question, answer, created_at)
@@ -320,7 +328,7 @@ void CalculatorService::updateConversionRecords() {
   };
 
   for (auto &record : m_records | std::views::filter(isConversionRecord)) {
-    auto result = m_backend->compute(record.question, {});
+    auto result = compute(record.question);
 
     if (!result) continue;
 

@@ -39,6 +39,7 @@ private:
   OmniDatabase &m_db;
   std::vector<CalculatorRecord> m_records;
   AbstractCalculatorBackend *m_backend = nullptr;
+  std::optional<std::string> m_targetCurrency;
   std::vector<std::unique_ptr<AbstractCalculatorBackend>> m_backends;
 
   std::vector<CalculatorRecord> loadAll() const;
@@ -48,6 +49,16 @@ private:
 public:
   AbstractCalculatorBackend *backend() const;
   using GroupedRecordList = std::vector<std::pair<QString, std::vector<CalculatorRecord>>>;
+
+  /**
+   * Compute using the current backend and the user's calculator settings.
+   */
+  AbstractCalculatorBackend::ComputeResult compute(const QString &question) const;
+
+  /**
+   * Currency plain amounts are converted to, as an ISO 4217 code. No value means the system region decides.
+   */
+  void setTargetCurrency(std::optional<std::string> code);
 
   void startFirstHealthy();
   void setUpdateConversionsAfterRateUpdate(bool value);

@@ -1,5 +1,6 @@
 #include "services/calculator-service/numen/numen-calculator-backend.hpp"
 #include "numen/numen.hpp"
+#include "services/calculator-service/currencies.hpp"
 #include "services/calculator-service/numen/numen-currency-provider.hpp"
 #include "utils/environment.hpp"
 #include <qdatetime.h>
@@ -139,14 +140,30 @@ bool NumenCalculatorBackend::start() {
   return true;
 }
 
-NumenCalculatorBackend::ComputeResult NumenCalculatorBackend::compute(const QString &question,
-                                                                      const ComputeOptions &opts) {
-
+std::expected<numen::ComputedValue, std::string>
+NumenCalculatorBackend::evaluate(const std::string &question, const ComputeOptions &opts) {
   numen::EvalOptions evalOpts{
       .parseOptions = {.strict = true},
+      .implicitCurrencyConversion = !opts.targetCurrency,
   };
 
-  return m_numen.compute(question.toStdString(), evalOpts)
+  auto result = m_numen.compute(question, evalOpts);
+  if (!opts.targetCurrency || !result || result->conversion) return result;
+
+  const auto *number = result->asNumber();
+  const auto *unit = number && number->unit ? number->unit->def() : nullptr;
+  if (!unit || unit->dimension != dimensions::CURRENCY || unit->id == *opts.targetCurrency) return result;
+
+  auto converted = m_numen.compute(std::format("({}) to {}", question, *opts.targetCurrency), evalOpts);
+  if (!converted || !converted->conversion) return result;
+
+  converted->conversion->implicit = true;
+  return converted;
+}
+
+NumenCalculatorBackend::ComputeResult NumenCalculatorBackend::compute(const QString &question,
+                                                                      const ComputeOptions &opts) {
+  return evaluate(question.toStdString(), opts)
       .transform([&](const numen::ComputedValue &res) -> ComputeResult {
         CalculatorResult result{};
 
@@ -163,6 +180,10 @@ NumenCalculatorBackend::ComputeResult NumenCalculatorBackend::compute(const QStr
             }
             if (auto to = c->to; to.resolved) {
               result.answer.unit = Unit{.displayName = QString::fromStdString(to.resolved->name())};
+              // crypto tickers are left out, too many of them are common words
+              const auto *source = c->from ? c->from->def() : nullptr;
+              result.implicitCurrencyConversion =
+                  res.conversion->implicit && source && currency::isKnown(source->id);
             }
           }
 

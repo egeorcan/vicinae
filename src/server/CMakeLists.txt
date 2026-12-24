@@ -512,6 +512,7 @@ set(SRCS
 
 
 	src/services/calculator-service/calculator-service.hpp
+	src/services/calculator-service/currencies.hpp
 	src/services/calculator-service/calculator-service.cpp
 
 	src/services/calculator-service/numen/numen-currency-provider.hpp

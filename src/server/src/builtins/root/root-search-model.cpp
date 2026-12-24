@@ -240,17 +240,22 @@ void RootSearchModel::refreshCalculator() {
   if (m_query.empty() || m_colorSource->count() > 0) return;
 
   if (m_query.starts_with('=')) {
-    if (auto res = m_calculator->backend()->compute(QString::fromStdString(m_query.substr(1)), {})) {
+    if (auto res = m_calculator->compute(QString::fromStdString(m_query.substr(1)))) {
       m_calcSource->setResult(res.value());
     }
     return;
   }
 
-  if (m_resultsSource->count() > 0 || m_query.size() < CALCULATOR_MIN_CHARS) return;
+  if (m_query.size() < CALCULATOR_MIN_CHARS) return;
 
-  if (auto res = m_calculator->backend()->compute(QString::fromStdString(m_query), {})) {
-    m_calcSource->setResult(res.value());
-  }
+  // "50 usd" is unambiguous enough to be answered even when it also matches root items
+  const bool hasResults = m_resultsSource->count() > 0;
+  const bool mayBeAmount = m_calculator->backend()->supportsTargetCurrency() &&
+                           std::ranges::any_of(m_query, [](char c) { return c >= '0' && c <= '9'; });
+  if (hasResults && !mayBeAmount) return;
+
+  auto res = m_calculator->compute(QString::fromStdString(m_query));
+  if (res && (!hasResults || res->implicitCurrencyConversion)) m_calcSource->setResult(res.value());
 }
 
 void RootSearchModel::setSelectedIndex(int index) {

@@ -2,6 +2,7 @@
 #include <qfuture.h>
 #include <qstring.h>
 #include <expected>
+#include <optional>
 #include <string>
 
 class AbstractCalculatorBackend {
@@ -11,7 +12,11 @@ public:
     CONVERSION // unit/currency conversion
   };
 
-  struct ComputeOptions {};
+  struct ComputeOptions {
+    // Lowercase ISO 4217 code that amounts without an explicit target are converted to.
+    // If not specified, the currency of the system region is used.
+    std::optional<std::string> targetCurrency;
+  };
 
   struct Unit {
     QString displayName;
@@ -19,6 +24,8 @@ public:
 
   struct CalculatorResult {
     CalculatorAnswerType type;
+    // the question was a plain amount of money, converted without being asked to
+    bool implicitCurrencyConversion = false;
     struct {
       QString text;
       std::optional<Unit> unit;
@@ -53,6 +60,11 @@ public:
   virtual void abort() {}
 
   virtual bool supportsCurrencyConversion() const { return false; }
+
+  /**
+   * Whether the backend honors `ComputeOptions::targetCurrency` and reports implicit currency conversions.
+   */
+  virtual bool supportsTargetCurrency() const { return false; }
 
   virtual bool supportsRefreshExchangeRates() const { return false; }
 

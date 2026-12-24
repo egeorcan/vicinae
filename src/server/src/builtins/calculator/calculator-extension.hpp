@@ -3,6 +3,7 @@
 #include "builtins/calculator/calc-history-view-host.hpp"
 #include "services/calculator-service/abstract-calculator-backend.hpp"
 #include "services/calculator-service/calculator-service.hpp"
+#include "services/calculator-service/currencies.hpp"
 #include "command/command-database.hpp"
 #include "ui/image/url.hpp"
 #include "command/preference-schema.hpp"
@@ -67,7 +68,10 @@ class CalculatorRefreshRatesCommand : public BuiltinCallbackCommand {
 };
 
 struct CalculatorPreferences {
+  static constexpr std::string_view SYSTEM_CURRENCY = "system";
+
   std::string backend = "numen";
+  std::string targetCurrency{SYSTEM_CURRENCY};
 };
 
 template <> struct PreferenceSchema<CalculatorPreferences> {
@@ -81,6 +85,25 @@ public:
             std::vector<Preference::DropdownData::Option> options;
             for (const auto &backend : ServiceRegistry::instance()->calculatorService()->backends()) {
               options.emplace_back(Preference::DropdownData::Option{backend->displayName(), backend->id()});
+            }
+            return options;
+          },
+  };
+  PreferenceMeta targetCurrency{
+      .title = tr("Target currency"),
+      .description = tr("Amounts such as \"50 usd\" are automatically converted to this currency. "
+                        "Only supported by the Numen backend."),
+      .options =
+          [] {
+            std::vector<Preference::DropdownData::Option> options;
+            options.reserve(currency::CURRENCIES.size() + 1);
+            options.emplace_back(Preference::DropdownData::Option{
+                tr("System region"), QString::fromUtf8(CalculatorPreferences::SYSTEM_CURRENCY)});
+            for (const auto &[code, name] : currency::CURRENCIES) {
+              const auto id = QString::fromUtf8(code);
+              options.emplace_back(Preference::DropdownData::Option{
+                  QStringLiteral("%1 (%2)").arg(QCoreApplication::translate("Currency", name), id.toUpper()),
+                  id});
             }
             return options;
           },
@@ -107,6 +130,10 @@ public:
 
   void preferencesChanged(const CalculatorPreferences &preferences) const override {
     auto calc = ServiceRegistry::instance()->calculatorService();
+
+    calc->setTargetCurrency(preferences.targetCurrency == CalculatorPreferences::SYSTEM_CURRENCY
+                                ? std::nullopt
+                                : std::optional{preferences.targetCurrency});
 
     // make sure we always have a backend running
     if (!calc->setBackend(QString::fromStdString(preferences.backend)) && !calc->backend()) {
