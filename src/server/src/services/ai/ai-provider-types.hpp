@@ -28,6 +28,11 @@ struct GroqFields {
   std::string apiKey;
 };
 
+struct GeminiFields {
+  std::string apiKey;
+  bool webSearch = true;
+};
+
 struct OpenRouterFields {
   std::string apiKey;
 };
@@ -133,6 +138,22 @@ template <> struct PreferenceSchema<AI::GroqFields> {
       .kind = PreferenceMeta::Kind::Password,
   };
   Q_DECLARE_TR_FUNCTIONS(GroqFields)
+};
+
+template <> struct PreferenceSchema<AI::GeminiFields> {
+  PreferenceMeta apiKey{
+      .title = tr("API Key"),
+      .description = tr("Your Gemini API key. You can create one in Google AI Studio."),
+      .placeholder = "AIza...",
+      .kind = PreferenceMeta::Kind::Password,
+  };
+  PreferenceMeta webSearch{
+      .title = tr("Web search"),
+      .description = tr("Lets models ground their answers with Google Search and cite their sources. "
+                        "Google bills searches separately."),
+      .label = tr("Search the web with Google"),
+  };
+  Q_DECLARE_TR_FUNCTIONS(GeminiFields)
 };
 
 template <> struct PreferenceSchema<AI::OpenRouterFields> {
@@ -323,6 +344,15 @@ inline constexpr auto PROVIDER_TYPES = std::to_array<ProviderTypeInfo>({
         .cardinality = Cardinality::Single,
         .category = Category::Cloud,
         .fields = +[] { return describePreferences<OpenAIFields>(); },
+    },
+    {
+        .type = "gemini",
+        .label = "Gemini",
+        .icon = BuiltinIcon::Gemini,
+        .description = "Google Gemini API. Language models that can search the web with Google.",
+        .cardinality = Cardinality::Single,
+        .category = Category::Cloud,
+        .fields = +[] { return describePreferences<GeminiFields>(); },
     },
     {
         .type = "groq",

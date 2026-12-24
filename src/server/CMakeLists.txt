@@ -727,6 +727,10 @@ set(SRCS
 	src/services/ai/openai/openai-compatible-provider.cpp
 	src/services/ai/openai/openai-provider.hpp
 	src/services/ai/openai/openai-provider.cpp
+	src/services/ai/gemini/gemini-chat-completion.hpp
+	src/services/ai/gemini/gemini-chat-completion.cpp
+	src/services/ai/gemini/gemini-provider.hpp
+	src/services/ai/gemini/gemini-provider.cpp
 	src/services/ai/groq/groq-provider.hpp
 	src/services/ai/groq/groq-provider.cpp
 	src/services/ai/llamacpp/llamacpp-provider.hpp
